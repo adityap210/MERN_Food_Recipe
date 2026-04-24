@@ -1,127 +1,86 @@
-
 import React, { useEffect, useState } from "react";
+import { AppContext } from "./App_Context";
 import axios from "axios";
-import { AppContext } from "./App_Context.jsx";
 
 const App_State = (props) => {
   const url = "http://localhost:3000/api";
-
- 
-  const [token, setToken] = useState(() => localStorage.getItem("token") || "");
+  const [token, setToken] = useState("");
   const [recipe, setrecipe] = useState([]);
   const [savedRecipe, setsavedRecipe] = useState([]);
-  const [user, setuser] = useState(null);
-  const [userId, setuserId] = useState("");
-  const [userRecipe, setuserRecipe] = useState([]);
-  const [isAuthenticated, setisAuthenticated] = useState(Boolean(localStorage.getItem("token")));
-  const [reload, setreload] = useState(false);
+  const [user, setuser] = useState([])
+  const [userId, setuserId] = useState("")
+  const [userRecipe, setuserRecipe] = useState([])
+  const [isAuthenticated, setisAuthenticated] = useState(false)
+  const [reload, setreload] = useState(true)
 
- 
-  const buildHeaders = (includeAuth = false) => {
-    const headers = { "Content-Type": "application/json" };
-    if (includeAuth && token) {
-      headers["Auth"] = token; 
-      headers["Authorization"] = `Bearer ${token}`; 
-    }
-    return headers;
-  };
-
- 
   useEffect(() => {
     const fetchRecipe = async () => {
-      try {
-        const api = await axios.get(`${url}/`, {
-          headers: buildHeaders(false),
-          withCredentials: true,
-        });
-        setrecipe(api.data.recipe || []);
-      } catch (err) {
-        console.error("fetchRecipe error:", err?.response?.data || err.message);
-      }
+      const api = await axios.get(`${url}/`, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        withCredentials: true,
+      });
+      console.log(api.data.recipe);
+      setrecipe(api.data.recipe);
     };
-
     fetchRecipe();
-
-    if (token) {
-      
-      profile();
-    } else {
-   
-      setuser(null);
-      setuserId("");
-      setsavedRecipe([]);
-      setuserRecipe([]);
-    }
-   
-  }, [token, reload]);
-
-
-  useEffect(() => {
-    if (userId) {
-      recipeByUser(userId);
-      getSavedRecipeById(userId);
-    } else {
-      setsavedRecipe([]);
-      setuserRecipe([]);
-    }
+    getSavedRecipeById();
+    profile();
+    recipeByUser(userId);
     
-  }, [userId, reload]);
+  }, [token,userId,reload]);
 
- 
   useEffect(() => {
-    if (token) {
-      localStorage.setItem("token", token);
-      setisAuthenticated(true);
-    } else {
-      localStorage.removeItem("token");
-      setisAuthenticated(false);
-    }
-  }, [token]);
+  if(token){
+    localStorage.setItem("token",token)
+  }
+  const tokenFromLocalStorage = localStorage.getItem("token",token)
+  if(tokenFromLocalStorage)
+  {
+    setToken(tokenFromLocalStorage);
+    setisAuthenticated(true)
+  }
+  }, [token,reload])
+  
 
- 
-
- 
+  // register
   const register = async (name, gmail, password) => {
-    try {
-      const api = await axios.post(
-        `${url}/register`,
-        { name, gmail, password },
-        {
-          headers: buildHeaders(false),
-          withCredentials: true,
-        }
-      );
-      return api;
-    } catch (err) {
-      console.error("register error:", err?.response?.data || err.message);
-      throw err;
-    }
-  };
-
- 
-  const login = async (gmail, password) => {
-    try {
-      const api = await axios.post(
-        `${url}/login`,
-        { gmail, password },
-        {
-          headers: buildHeaders(false),
-          withCredentials: true,
-        }
-      );
-      const newToken = api.data.token;
-      if (newToken) {
-        setToken(newToken);
-        setisAuthenticated(true);
+    const api = await axios.post(
+      `${url}/register`,
+      { name, gmail, password },
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        withCredentials: true,
       }
-      return api;
-    } catch (err) {
-      console.error("login error:", err?.response?.data || err.message);
-      throw err;
-    }
+    );
+    return api;
   };
 
+  // login
+  const login = async (gmail, password) => {
+    const api = await axios.post(
+      `${url}/login`,
+      {
+        gmail,
+        password,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        withCredentials: true,
+      }
+    );
+    setToken(api.data.token);
+    setisAuthenticated(true)
+    return api;
+    // console.log("login data ",api)
+  };
 
+  // addRecipe
   const addRecipe = async (
     title,
     ist,
@@ -135,179 +94,110 @@ const App_State = (props) => {
     qty4,
     imgurl
   ) => {
-    try {
-      const api = await axios.post(
-        `${url}/add`,
-        {
-          title,
-          ist,
-          ing1,
-          ing2,
-          ing3,
-          ing4,
-          qty1,
-          qty2,
-          qty3,
-          qty4,
-          imgurl,
+    const api = await axios.post(
+      `${url}/add`,
+      {
+        title,
+        ist,
+        ing1,
+        ing2,
+        ing3,
+        ing4,
+        qty1,
+        qty2,
+        qty3,
+        qty4,
+        imgurl,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Auth: token,
         },
-        {
-          headers: buildHeaders(true),
-          withCredentials: true,
-        }
-      );
-      
-      setreload((r) => !r);
-      return api;
-    } catch (err) {
-      console.error("addRecipe error:", err?.response?.data || err.message);
-      throw err;
-    }
+        withCredentials: true,
+      }
+    );
+setreload(!reload)
+    return api;
   };
 
- 
+  // recipeById
   const getRecipeById = async (id) => {
-    try {
-      const api = await axios.get(`${url}/${id}`, {
-        headers: buildHeaders(false),
-        withCredentials: true,
-      });
-      return api;
-    } catch (err) {
-      console.error("getRecipeById error:", err?.response?.data || err.message);
-      throw err;
-    }
+    const api = await axios.get(`${url}/${id}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      withCredentials: true,
+    });
+    console.log(api);
+    return api;
   };
 
-
+  // save Recipe By Id
   const savedRecipeById = async (id) => {
-    try {
-      const api = await axios.post(
-        `${url}/${id}`,
-        {},
-        {
-          headers: buildHeaders(true),
-          withCredentials: true,
-        }
-      );
-     
-      setreload((r) => !r);
-      return api;
-    } catch (err) {
-      console.error("savedRecipeById error:", err?.response?.data || err.message);
-      throw err;
-    }
-  };
-
-  
-  const getSavedRecipeById = async (forUserId) => {
-    try {
-      
-      if (!forUserId && !token) {
-        setsavedRecipe([]);
-        return;
-      }
-
-      const api = await axios.get(`${url}/saved`, {
-        headers: buildHeaders(!!token),
+    const api = await axios.post(
+      `${url}/${id}`,
+      {},
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Auth: token,
+        },
         withCredentials: true,
-      });
-
-      const items = api?.data?.recipe ?? api?.data ?? [];
-
-      
-      const uid = forUserId || userId || api?.data?.user?._id || "";
-
-  
-      if (!uid) {
-        if (token) {
-          setsavedRecipe(Array.isArray(items) ? items : []);
-        } else {
-          setsavedRecipe([]);
-        }
-        return;
       }
-
-    
-      const filtered = (Array.isArray(items) ? items : []).filter((it) => {
-        if (!it) return false;
-
-      
-        if (typeof it.user === "string" && it.user === uid) return true;
-        if (typeof it.userId === "string" && it.userId === uid) return true;
-        if (typeof it.savedBy === "string" && it.savedBy === uid) return true;
-
-    
-        if (it.recipe && typeof it.recipe === "object") {
-          if (it.recipe.owner === uid) return true;
-          if (it.recipe.user === uid) return true;
-          if (it.recipe.createdBy === uid) return true;
-          if (typeof it.user === "string" && it.user === uid) return true;
-        }
-
-    
-        if (it._id) {
-          if (it.owner === uid || it.createdBy === uid || it.user === uid) return true;
-          if (Array.isArray(it.savedBy) && it.savedBy.includes(uid)) return true;
-          if (Array.isArray(it.savedUsers) && it.savedUsers.includes(uid)) return true;
-        }
-
-        return false;
-      });
-
-      setsavedRecipe(filtered.length > 0 ? filtered : (Array.isArray(items) ? items : []));
-    } catch (err) {
-      console.error("getSavedRecipeById error:", err?.response?.data || err.message);
-      setsavedRecipe([]);
-    }
+    );
+    console.log(api);
+    setreload(!reload);
+    return api;
   };
 
- 
-  const profile = async () => {
-    if (!token) return;
-    try {
-      const api = await axios.get(`${url}/user`, {
-        headers: buildHeaders(true),
+  // getSaved recipe
+  const getSavedRecipeById = async () => {
+    const api = await axios.get(
+      `${url}/saved`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
         withCredentials: true,
-      });
-      setuser(api.data.user || null);
-      setuserId(api.data.user?._id || "");
-    } catch (err) {
-      console.error("profile error:", err?.response?.data || err.message);
-      if (err?.response?.status === 401) {
-       
-        setToken("");
       }
-    }
+    );
+    console.log("getting saved recipe ", api.data.recipe);
+    setsavedRecipe(api.data.recipe);
+    // return api;
   };
 
- 
-  const recipeByUser = async (id) => {
-    if (!id) {
-      setuserRecipe([]);
-      return;
-    }
-    try {
-      const api = await axios.get(`${url}/user/${id}`, {
-        headers: buildHeaders(false),
-        withCredentials: true,
-      });
-      setuserRecipe(api.data.recipe || []);
-    } catch (err) {
-      console.error("recipeByUser error:", err?.response?.data || err.message);
-      setuserRecipe([]);
-    }
-  };
+  // profile
+  const profile = async () =>{
+    const api = await axios.get(`${url}/user`, {
+      headers: {
+        "Content-Type": "application/json",
+        Auth:token
+      },
+      withCredentials: true,
+    });
+    // console.log("This is user profile ",api.data.user)
+    setuserId(api.data.user._id)
+    setuser(api.data.user)
+  }
 
-  const logOut = () => {
-    localStorage.removeItem("token");
-    setToken("");
-    setisAuthenticated(false);
-    setuser(null);
-    setuserId("");
-    setsavedRecipe([]);
-    setuserRecipe([]);
-  };
+  // get recipe by userId
+  const recipeByUser = async (id) =>{
+    const api = await axios.get(`${url}/user/${id}`, {
+      headers: {
+        "Content-Type": "application/json",
+        
+      },
+      withCredentials: true,
+    });
+    // console.log("user Specific recipe ",api)
+    setuserRecipe(api.data.recipe)
+  }
+  const logOut = () =>{
+    localStorage.removeItem("token",token)
+    setToken("")
+    setisAuthenticated(false)
+  }
 
   return (
     <AppContext.Provider
@@ -318,14 +208,12 @@ const App_State = (props) => {
         recipe,
         getRecipeById,
         savedRecipeById,
-        getSavedRecipeById,
         savedRecipe,
         userRecipe,
         user,
         logOut,
         isAuthenticated,
         setisAuthenticated,
-        setreload,
       }}
     >
       {props.children}

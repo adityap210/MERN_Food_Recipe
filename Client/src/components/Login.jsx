@@ -24,7 +24,7 @@ const Login = () => {
       theme: "dark",
       transition: Bounce,
     });
-    
+    // console.log(result.data)
     setTimeout(() => {
       navigate('/')
     }, 1500);

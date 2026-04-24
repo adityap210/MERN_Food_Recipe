@@ -1,41 +1,27 @@
 import React, { useContext, useEffect, useState } from "react";
 import { AppContext } from "../context/App_Context";
-import { Link, useLocation } from "react-router-dom";
+import { Link , useLocation} from "react-router-dom";
 
 const FetchRecipeById = ({ id }) => {
-  const location = useLocation();
+  const location = useLocation()
   const { getRecipeById } = useContext(AppContext);
-  const [recipe, setRecipe] = useState(null);
-
+  const [recipe, setrecipe] = useState("");
+  
+  //   console.log(id )
   useEffect(() => {
-    
-    if (!id) return;
-
-    const fetchData = async () => {
-      try {
-        const res = await getRecipeById(id);
-        setRecipe(res.data.recipe);
-      } catch (err) {
-        console.log("Error fetching recipe:", err);
-      }
+    const fetchRecipe = async (id) => {
+      const result = await getRecipeById(id);
+      //   console.log("recipe by Id ", result);
+      setrecipe(result.data.recipe);
     };
 
-    fetchData();
-  }, [id, getRecipeById]);
-
-  
-  if (!recipe) {
-    return (
-      <div className="text-center my-5 text-light">
-        <h4>Loading...</h4>
-      </div>
-    );
-  }
+    fetchRecipe(id);
+  }, [id]);
 
   return (
     <div className="text-center">
       <div
-        className="text-center"
+        className=" text-center"
         style={{
           display: "flex",
           justifyContent: "center",
@@ -45,24 +31,23 @@ const FetchRecipeById = ({ id }) => {
       >
         <div className="d-flex justify-content-center align-items-center p-3">
           <img
-            src={recipe.imgurl || "https://via.placeholder.com/200?text=No+Image"}
-            alt={recipe.title}
+            src={recipe.imgurl}
+            className="card-img-top"
+            alt="..."
             style={{
               width: "200px",
               height: "200px",
               borderRadius: "10px",
               border: "2px solid yellow",
-              objectFit: "cover",
             }}
           />
         </div>
         <h3>{recipe.title}</h3>
       </div>
-
       {location.pathname !== "/saved" && (
         <>
           <div
-            className="container my-3"
+            className="container "
             style={{
               display: "flex",
               justifyContent: "center",
@@ -70,18 +55,25 @@ const FetchRecipeById = ({ id }) => {
               gap: "2rem",
             }}
           >
-            <div className="left text-start">
-              <h5>{recipe.ing1} - {recipe.qty1}</h5>
-              <h5>{recipe.ing2} - {recipe.qty2}</h5>
-              <h5>{recipe.ing3} - {recipe.qty3}</h5>
-              <h5>{recipe.ing4} - {recipe.qty4}</h5>
+            <div className="left">
+              <h4>
+                {recipe.ing1} - {recipe.qty1}
+              </h4>
+              <h4>
+                {recipe.ing2} - {recipe.qty2}
+              </h4>
+              <h4>
+                {recipe.ing3} - {recipe.qty3}
+              </h4>
+              <h4>
+                {recipe.ing4} - {recipe.qty4}
+              </h4>
             </div>
             <div className="right" style={{ maxWidth: "500px" }}>
-              <p>{recipe.ist}</p>
+              {recipe.ist}
             </div>
           </div>
-
-          <Link to={"/"} className="btn btn-warning my-4">
+          <Link to={"/"} className="btn btn-warning my-5">
             Back to Home
           </Link>
         </>
